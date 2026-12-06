@@ -12,12 +12,8 @@ export const getProductReviews = (productId) =>
 
  
 
-export const createReview = ({ productId, userId, rating, comment }) =>
-
+export const createReview = ({ productId, rating, comment }) =>
   request(BASE_URL, '/reviews', {
-
     method: 'POST',
-
-    body: { product_id: productId, user_id: userId, rating, comment },
-
+    body: { product_id: productId, rating, comment },
   }).then((res) => res.data)

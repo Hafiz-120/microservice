@@ -10,8 +10,8 @@ const CART_URL = process.env.CART_URL ?? 'http://localhost:3001'
 const REVIEW_URL = process.env.REVIEW_URL ?? 'http://localhost:3002'
 const ORDER_URL = process.env.ORDER_URL ?? 'http://localhost:3003'
 
-if (!process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET belum dikonfigurasi')
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET harus dikonfigurasi dengan minimal 32 karakter')
 }
 
 const app = express()

@@ -43,9 +43,9 @@ class CartService
     }
 
     // update keranjang
-    public function updateQuantity(int $id, int $quantity): CartItem
+    public function updateQuantity(int $userId, int $id, int $quantity): CartItem
     {
-        $item = CartItem::find($id);
+        $item = CartItem::forUser($userId)->find($id);
 
         if (!$item) {
             throw new CartItemNotFoundException($id);
@@ -68,9 +68,9 @@ class CartService
 
 
     // Hapus	satu	item.	Melempar	exception	kalau	id	tidak	ditemukan
-    public function removeItem(int $id)
+    public function removeItem(int $userId, int $id)
     {
-        if (CartItem::destroy($id) === 0) {
+        if (CartItem::forUser($userId)->whereKey($id)->delete() === 0) {
             throw new CartItemNotFoundException($id);
         }
     }

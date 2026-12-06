@@ -30,13 +30,14 @@ abstract class BaseServiceClient
         return ucfirst(str_replace('-', ' ', $this->name)); // "Product service"
     }
  
-    protected function send(string $method, string $path): Response
+    protected function send(string $method, string $path, array $headers = []): Response
     {
         $url = $this->baseUrl() . $path;
  
         try {
             return Http::timeout($this->timeout())
                 ->acceptJson()
+                ->withHeaders($headers)
                 ->send($method, $url);
         } catch (ConnectionException $e) {
             Log::error("{$this->name} tidak dapat dihubungi", [

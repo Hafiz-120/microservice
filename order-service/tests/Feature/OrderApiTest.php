@@ -5,11 +5,18 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use App\Models\Order;
 use Tests\TestCase;
 
 class OrderApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withHeader('X-User-Id', '1');
+    }
 
     public function test_order_api_health_endpoint_is_registered_under_api_prefix(): void
     {
@@ -57,7 +64,7 @@ class OrderApiTest extends TestCase
             return Http::response(['message' => 'Unexpected request'], 500);
         });
 
-        $created = $this->postJson('/api/orders', ['user_id' => 1])
+        $created = $this->postJson('/api/orders', ['user_id' => 2])
             ->assertCreated()
             ->assertJsonPath('data.user_id', 1)
             ->assertJsonPath('data.total_amount', 300000)
@@ -88,6 +95,9 @@ class OrderApiTest extends TestCase
             && $request->url() === 'http://product-service:3000/products/7');
         Http::assertSent(fn (Request $request) => $request->method() === 'DELETE'
             && $request->url() === 'http://cart-service:3001/carts/1');
+        Http::assertSent(fn (Request $request) => $request->method() === 'GET'
+            && $request->url() === 'http://cart-service:3001/carts/1'
+            && $request->hasHeader('X-User-Id', '1'));
     }
 
     public function test_missing_order_returns_json_not_found_response(): void
@@ -159,5 +169,27 @@ class OrderApiTest extends TestCase
             );
 
         $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_order_details_and_payment_are_limited_to_the_order_owner(): void
+    {
+        $order = Order::create([
+            'user_id' => 1,
+            'status' => Order::STATUS_PENDING,
+            'total_amount' => 100,
+        ]);
+
+        $this->withHeader('X-User-Id', '2')
+            ->getJson("/api/orders/{$order->id}")
+            ->assertNotFound();
+
+        $this->withHeader('X-User-Id', '2')
+            ->patchJson("/api/orders/{$order->id}/pay")
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => Order::STATUS_PENDING,
+        ]);
     }
 }

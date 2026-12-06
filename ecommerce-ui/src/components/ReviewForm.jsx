@@ -30,7 +30,7 @@ export default function ReviewForm({ productId, userId, onCreated }) {
 
     try {
 
-      await createReview({ productId, userId, rating, comment })
+      await createReview({ productId, rating, comment })
 
       setComment('')
 

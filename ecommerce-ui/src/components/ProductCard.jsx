@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatRupiah } from '../utils/format'
 import StarRating from './StarRating'
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, isAdmin, deleting, onDelete }) {
   const { id, name, price, stock, rating } = product
   const tone = Number(id) % 4
 
@@ -25,6 +25,16 @@ export default function ProductCard({ product }) {
           total={rating?.total_reviews}
         />
         <p className="price">{formatRupiah(price)}</p>
+        {isAdmin && (
+          <button
+            className="delete-product"
+            type="button"
+            disabled={deleting}
+            onClick={() => onDelete(product)}
+          >
+            {deleting ? 'Menghapus...' : 'Hapus produk'}
+          </button>
+        )}
       </div>
     </article>
   )

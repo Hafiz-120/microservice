@@ -6,9 +6,7 @@ class CreateOrderRequest extends ApiFormRequest
 {
     public function rules(): array
     {
-        return [
-            'user_id' => ['required', 'integer', 'min:1', 'max:999999999'],
-        ];
+        return [];
     }
 
     public function messages(): array

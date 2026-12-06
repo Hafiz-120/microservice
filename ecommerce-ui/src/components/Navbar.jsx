@@ -1,8 +1,6 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 
-const USERS = [1, 2, 3, 4, 5]
-
-export default function Navbar({ userId, onUserChange }) {
+export default function Navbar({ user, onLogout }) {
   return (
     <header className="navbar">
       <div className="nav-main">
@@ -17,18 +15,14 @@ export default function Navbar({ userId, onUserChange }) {
       </div>
 
       <div className="nav-tools">
-        <label className="user">
-          <span>Belanja sebagai</span>
-          <select
-            aria-label="Pilih pengguna"
-            value={userId}
-            onChange={(event) => onUserChange(Number(event.target.value))}
-          >
-            {USERS.map((id) => (
-              <option key={id} value={id}>User {id}</option>
-            ))}
-          </select>
-        </label>
+        {user ? (
+          <>
+            <span className="user">{user.name}</span>
+            <button className="button-secondary" type="button" onClick={onLogout}>Keluar</button>
+          </>
+        ) : (
+          <Link className="button-secondary" to="/login">Masuk</Link>
+        )}
       </div>
     </header>
   )

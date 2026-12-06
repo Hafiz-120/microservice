@@ -1,4 +1,4 @@
-import { request } from './http'
+import { API_URL, request } from './http'
 import { getCart } from './cartApi'
 import { getProduct } from './productApi'
 import { getProductReviews } from './reviewApi'
@@ -6,7 +6,7 @@ import { getProductReviews } from './reviewApi'
 // Daftar produk beserta ringkasan rating.
 // Penggabungan sekarang dilakukan gateway: browser cukup memanggil /catalog satu kali.
 export async function getProductsWithRating() {
-  const response = await request(import.meta.env.VITE_PRODUCT_URL, '/catalog')
+  const response = await request(API_URL, '/catalog')
   return response.data
 }
 

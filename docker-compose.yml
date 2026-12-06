@@ -3,13 +3,11 @@ services:
     build:
       context: ./product-service
       dockerfile: Dockerfile
-    ports:
-      - "3000:3000"
     environment:
       DB_HOST: product-db
       DB_USER: appuser
       DB_PASSWORD: apppassword
-      DB_NAME: productdb
+      DB_NAME: product_db
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
@@ -23,12 +21,10 @@ services:
   product-db:
     image: mysql:8.0
     environment:
-      MYSQL_DATABASE: productdb
+      MYSQL_DATABASE: product_db
       MYSQL_USER: appuser
       MYSQL_PASSWORD: apppassword
       MYSQL_ROOT_PASSWORD: rootpassword
-    ports:
-      - "3306:3306"
     volumes:
       - product-db-data:/var/lib/mysql
       - ./product-service/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -43,8 +39,6 @@ services:
     build:
       context: ./cart-service
       dockerfile: Dockerfile
-    ports:
-      - "3001:3001"
     environment:
       DB_CONNECTION: pgsql
       DB_HOST: cart-db
@@ -73,8 +67,6 @@ services:
       POSTGRES_DB: cartdb
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: apppassword
-    ports:
-      - "5432:5432"
     volumes:
       - cart-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -90,8 +82,6 @@ services:
       MYSQL_USER: orderuser
       MYSQL_PASSWORD: orderpassword
       MYSQL_ROOT_PASSWORD: rootpassword
-    ports:
-      - "3307:3306"
     volumes:
       - order-db-data:/var/lib/mysql
     healthcheck:
@@ -105,8 +95,6 @@ services:
     build:
       context: ./order-service
       dockerfile: Dockerfile
-    ports:
-      - "3003:3003"
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
@@ -139,8 +127,6 @@ services:
     build:
       context: ./review-service
       dockerfile: Dockerfile
-    ports:
-      - "3002:3002"
     environment:
       HOST: 0.0.0.0
       PORT: "3002"
@@ -187,6 +173,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
+    env_file:
+      - ./gateway/.env
     environment:
       PRODUCT_URL: http://product-service:3000
       CART_URL: http://cart-service:3001
@@ -213,8 +201,6 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: appuser
       MONGO_INITDB_ROOT_PASSWORD: apppassword
-    ports:
-      - "27017:27017"
     volumes:
       - review-db-data:/data/db
     healthcheck:

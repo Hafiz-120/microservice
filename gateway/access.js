@@ -3,7 +3,7 @@ import { authenticate } from './auth.js'
 const publicRoutes = [
   ['GET', /^\/catalog$/],
   ['GET', /^\/products(?:\/\d+)?$/],
-  ['GET', /^\/reviews\/product\/\d+$/],
+  ['GET', /^\/reviews\/(?:product\/\d+|[^/]+)$/],
 ]
 
 const adminRoutes = [
@@ -44,12 +44,16 @@ export function authorizeGatewayRequest(req, res, next) {
   delete req.headers['x-user-id']
   delete req.headers['x-user-role']
 
-  if (isMatch(publicRoutes, req.method, req.path)) return next()
+  if (isMatch(publicRoutes, req.method, req.path)) {
+    delete req.headers.authorization
+    return next()
+  }
   if (!isMatch(adminRoutes, req.method, req.path) && !hasAuthenticatedRoute(req.method, req.path)) {
     return res.status(404).json({ message: 'Endpoint tidak dikenal' })
   }
 
   return authenticate(req, res, () => {
+    delete req.headers.authorization
     req.headers['x-user-id'] = String(req.auth.id)
     req.headers['x-user-role'] = req.auth.role
 

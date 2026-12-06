@@ -8,7 +8,7 @@ import StarRating from '../components/StarRating'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage({ user }) {
   const { id } = useParams()
   const { loading, data, error, reload } = useAsync(
     () => getProductDetail(id),
@@ -36,7 +36,7 @@ export default function ProductDetailPage({ userId }) {
     setAddingToCart(true)
     setCartMessage(null)
     try {
-      await addToCart(userId, Number(id), amount)
+      await addToCart(Number(id), amount)
       setCartMessage({ type: 'success', text: 'Produk masuk ke keranjang.' })
     } catch (err) {
       setCartMessage({ type: 'error', text: describeError(err) })
@@ -74,27 +74,31 @@ export default function ProductDetailPage({ userId }) {
                     : 'Stok sedang habis'}
                 </p>
 
-                <div className="actions">
-                  <input
-                    type="number"
-                    min="1"
-                    max={data.product.stock}
-                    step="1"
-                    value={quantity}
-                    aria-label="Jumlah"
-                    onChange={(event) => {
-                      setQuantity(event.target.value)
-                      setCartMessage(null)
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    disabled={data.product.stock < 1 || addingToCart}
-                  >
-                    {addingToCart ? 'Menambahkan...' : 'Tambahkan ke keranjang'}
-                  </button>
-                </div>
+                {user ? (
+                  <div className="actions">
+                    <input
+                      type="number"
+                      min="1"
+                      max={data.product.stock}
+                      step="1"
+                      value={quantity}
+                      aria-label="Jumlah"
+                      onChange={(event) => {
+                        setQuantity(event.target.value)
+                        setCartMessage(null)
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      disabled={data.product.stock < 1 || addingToCart}
+                    >
+                      {addingToCart ? 'Menambahkan...' : 'Tambahkan ke keranjang'}
+                    </button>
+                  </div>
+                ) : (
+                  <p><Link to="/login">Masuk</Link> untuk menambahkan produk ke keranjang.</p>
+                )}
 
                 {cartMessage && (
                   <p className={`alert alert-${cartMessage.type}`} role="status">
@@ -128,7 +132,9 @@ export default function ProductDetailPage({ userId }) {
                 </p>
               )}
 
-              <ReviewForm productId={Number(id)} userId={userId} onCreated={reload} />
+              {user
+                ? <ReviewForm productId={Number(id)} userId={user.id} onCreated={reload} />
+                : <p><Link to="/login">Masuk</Link> untuk menulis ulasan.</p>}
             </section>
           </>
         )}

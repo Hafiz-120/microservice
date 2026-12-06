@@ -13,7 +13,7 @@ class CartClient extends BaseServiceClient
     public function getItems(int $userId): array
     {
         $path = "/carts/{$userId}";
-        $response = $this->send('GET', $path);
+        $response = $this->send('GET', $path, ['X-User-Id' => (string) $userId]);
         $this->failOnError($response, 'GET', $path);
 
         $items = $response->json('data.items');
@@ -50,7 +50,7 @@ class CartClient extends BaseServiceClient
     public function clear(int $userId): void
     {
         $path = "/carts/{$userId}";
-        $response = $this->send('DELETE', $path);
+        $response = $this->send('DELETE', $path, ['X-User-Id' => (string) $userId]);
         $this->failOnError($response, 'DELETE', $path);
     }
 }

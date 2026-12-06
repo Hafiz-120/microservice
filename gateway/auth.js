@@ -5,14 +5,16 @@ import { findUser } from './users.js'
 
 const ISSUER = 'toko-gateway'
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN ?? '15m'
-const MAX_LOGIN_ATTEMPTS = 5
-const LOGIN_WINDOW_MS = 15 * 60 * 1000
+const MAX_LOGIN_ATTEMPTS = 10
+const LOGIN_WINDOW_MS = 60 * 1000
 const attemptsByIp = new Map()
 const DUMMY_HASH = bcrypt.hashSync('password-palsu', 10)
 
 function getSecret() {
   const secret = process.env.JWT_SECRET
-  if (!secret) throw new Error('JWT_SECRET belum dikonfigurasi')
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET harus dikonfigurasi dengan minimal 32 karakter')
+  }
   return secret
 }
 

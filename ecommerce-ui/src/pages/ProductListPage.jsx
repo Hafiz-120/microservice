@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { getProductsWithRating } from '../api/aggregate'
+import { deleteProduct } from '../api/productApi'
+import { useAuth } from '../auth/useAuth'
 import AsyncView from '../components/AsyncView'
 import ProductCard from '../components/ProductCard'
 import { useAsync } from '../hooks/useAsync'
+import { describeError } from '../utils/format'
 
 function SearchIcon() {
   return (
@@ -15,10 +18,28 @@ function SearchIcon() {
 
 export default function ProductListPage() {
   const { loading, data, error, reload } = useAsync(getProductsWithRating)
+  const { user } = useAuth()
   const [query, setQuery] = useState('')
+  const [deletingProductId, setDeletingProductId] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
   const filteredProducts = (data ?? []).filter((product) =>
     product.name.toLowerCase().includes(query.trim().toLowerCase()),
   )
+
+  async function handleDelete(product) {
+    if (!window.confirm(`Hapus produk "${product.name}"?`)) return
+
+    setDeletingProductId(product.id)
+    setDeleteError('')
+    try {
+      await deleteProduct(product.id)
+      reload()
+    } catch (requestError) {
+      setDeleteError(describeError(requestError))
+    } finally {
+      setDeletingProductId(null)
+    }
+  }
 
   return (
     <section>
@@ -51,10 +72,19 @@ export default function ProductListPage() {
       </div>
 
       <AsyncView loading={loading} error={error} onRetry={reload}>
+        {deleteError && (
+          <p className="alert alert-error" role="alert">{deleteError}</p>
+        )}
         {filteredProducts.length > 0 ? (
           <div className="grid">
             {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                isAdmin={user?.role === 'admin'}
+                deleting={deletingProductId === product.id}
+                onDelete={handleDelete}
+              />
             ))}
           </div>
         ) : (

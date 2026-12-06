@@ -39,8 +39,13 @@ def show(review_id):
 # POST /reviews
 def store():
     try:
+        user_id = _authenticated_user_id()
+        if user_id is None:
+            return jsonify({"message": "Identitas pengguna tidak valid"}), 401
+
         # silent=True: kalau body bukan JSON yang sah, hasilnya None dan ditolak oleh validasi.
         data = validate_create_review(request.get_json(silent=True))
+        data["user_id"] = user_id
         review = review_service.create_review(data)
         return jsonify({"message": "Review berhasil dibuat", "data": review}), 201
     except ValidationError as error:
@@ -61,8 +66,12 @@ def store():
 # PUT /reviews/<review_id>
 def update(review_id):
     try:
+        user_id = _authenticated_user_id()
+        if user_id is None:
+            return jsonify({"message": "Identitas pengguna tidak valid"}), 401
+
         data = validate_update_review(request.get_json(silent=True))
-        review = review_service.update_review(review_id, data)
+        review = review_service.update_review(review_id, user_id, data)
         return jsonify({"message": "Review berhasil diperbarui", "data": review})
     except ValidationError as error:
         return _validation_response(error)
@@ -75,7 +84,11 @@ def update(review_id):
 # DELETE /reviews/<review_id>
 def destroy(review_id):
     try:
-        review_service.delete_review(review_id)
+        user_id = _authenticated_user_id()
+        if user_id is None:
+            return jsonify({"message": "Identitas pengguna tidak valid"}), 401
+
+        review_service.delete_review(review_id, user_id)
         return jsonify({"message": "Review berhasil dihapus"})
     except ReviewNotFoundError as error:
         return jsonify({"message": str(error)}), 404
@@ -86,6 +99,13 @@ def destroy(review_id):
 # 422: data dari client tidak valid, sertakan detail kesalahan per field.
 def _validation_response(error):
     return jsonify({"message": str(error), "errors": error.errors}), 422
+
+
+def _authenticated_user_id():
+    user_id = request.headers.get("X-User-Id", "")
+    if not user_id.isdigit() or int(user_id) < 1:
+        return None
+    return int(user_id)
 
 
 # 503: review-service sehat, tetapi product-service yang dibutuhkannya sedang bermasalah.

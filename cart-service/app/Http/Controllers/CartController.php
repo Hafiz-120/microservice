@@ -10,6 +10,7 @@ use App\Http\Requests\AddCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -22,8 +23,16 @@ class CartController extends Controller
     }
 
     // GET /carts/{userId}
-    public function show(int $userId): JsonResponse
+    public function show(Request $request, int $userId): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return $this->unauthenticated();
+        }
+        if ($userId !== $authenticatedUserId) {
+            return response()->json(['message' => 'Akses ditolak'], 403);
+        }
+
         try {
             return response()->json([
                 'message' => 'Berhasil mengambil keranjang',
@@ -38,11 +47,16 @@ class CartController extends Controller
     // AddCartItemRequest)
     public function store(AddCartItemRequest $request): JsonResponse
     {
+        $userId = $this->authenticatedUserId($request);
+        if ($userId === null) {
+            return $this->unauthenticated();
+        }
+
         try {
             $data = $request->validated();
 
             $item = $this->cartService->addItem(
-                $data['user_id'],
+                $userId,
                 $data['product_id'],
                 $data['quantity'] ?? 1
             );
@@ -73,8 +87,14 @@ class CartController extends Controller
     // PUT /carts/items/{id}
     public function update(UpdateCartItemRequest $request, int $id): JsonResponse
     {
+        $userId = $this->authenticatedUserId($request);
+        if ($userId === null) {
+            return $this->unauthenticated();
+        }
+
         try {
             $item = $this->cartService->updateQuantity(
+                $userId,
                 $id,
                 $request->validated()['quantity']
             );
@@ -107,10 +127,15 @@ class CartController extends Controller
     }
 
     // DELETE /carts/items/{id}
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        $userId = $this->authenticatedUserId($request);
+        if ($userId === null) {
+            return $this->unauthenticated();
+        }
+
         try {
-            $this->cartService->removeItem($id);
+            $this->cartService->removeItem($userId, $id);
 
             return response()->json([
                 'message' => 'Item berhasil dihapus dari keranjang'
@@ -125,8 +150,16 @@ class CartController extends Controller
     }
 
     // DELETE /carts/{userId}
-    public function clear(int $userId): JsonResponse
+    public function clear(Request $request, int $userId): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return $this->unauthenticated();
+        }
+        if ($userId !== $authenticatedUserId) {
+            return response()->json(['message' => 'Akses ditolak'], 403);
+        }
+
         try {
             return response()->json([
                 'message' => 'Keranjang berhasil dikosongkan',
@@ -161,5 +194,20 @@ class CartController extends Controller
         }
 
         return response()->json($body, 500);
+    }
+
+    private function authenticatedUserId(Request $request): ?int
+    {
+        $userId = $request->header('X-User-Id');
+        if (!is_string($userId) || !ctype_digit($userId) || (int) $userId < 1) {
+            return null;
+        }
+
+        return (int) $userId;
+    }
+
+    private function unauthenticated(): JsonResponse
+    {
+        return response()->json(['message' => 'Identitas pengguna tidak valid'], 401);
     }
 }

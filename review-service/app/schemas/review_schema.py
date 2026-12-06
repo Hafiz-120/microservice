@@ -32,7 +32,7 @@ def validate_create_review(payload):
 
     errors = {}
 
-    for field in ("product_id", "user_id"):
+    for field in ("product_id",):
         value = payload.get(field)
         if value is None:
             errors[field] = [f"Field {field} wajib diisi"]
@@ -53,7 +53,6 @@ def validate_create_review(payload):
 
     return {
         "product_id": payload["product_id"],
-        "user_id": payload["user_id"],
         "rating": payload["rating"],
         "comment": comment,
     }

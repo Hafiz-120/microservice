@@ -11,6 +11,7 @@ use App\Http\Requests\CreateOrderRequest;
 use App\Http\Requests\ListOrdersRequest;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Throwable;
  
 class OrderController extends Controller
@@ -23,7 +24,10 @@ class OrderController extends Controller
  
     public function store(CreateOrderRequest $request): JsonResponse
     {
-        $userId = (int) $request->validated('user_id');
+        $userId = $this->authenticatedUserId($request);
+        if ($userId === null) {
+            return response()->json(['message' => 'Identitas pengguna tidak valid'], 401);
+        }
  
         try {
             $order = $this->orderService->checkout($userId);
@@ -40,10 +44,15 @@ class OrderController extends Controller
         }
     }
  
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
+        $userId = $this->authenticatedUserId($request);
+        if ($userId === null) {
+            return response()->json(['message' => 'Identitas pengguna tidak valid'], 401);
+        }
+
         try {
-            $order = $this->orderService->find($id);
+            $order = $this->orderService->find($id, $userId);
  
             return $this->success('Berhasil mengambil pesanan', $order);
         } catch (OrderNotFoundException $e) {
@@ -55,6 +64,14 @@ class OrderController extends Controller
  
     public function indexByUser(ListOrdersRequest $request, int $userId): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return response()->json(['message' => 'Identitas pengguna tidak valid'], 401);
+        }
+        if ($userId !== $authenticatedUserId) {
+            return response()->json(['message' => 'Akses ditolak'], 403);
+        }
+
         try {
             $orders = $this->orderService->listByUser($userId, $request->validated('status'));
  
@@ -64,10 +81,15 @@ class OrderController extends Controller
         }
     }
  
-    public function pay(int $id): JsonResponse
+    public function pay(Request $request, int $id): JsonResponse
     {
+        $userId = $this->authenticatedUserId($request);
+        if ($userId === null) {
+            return response()->json(['message' => 'Identitas pengguna tidak valid'], 401);
+        }
+
         try {
-            $order = $this->orderService->pay($id);
+            $order = $this->orderService->pay($id, $userId);
  
             return $this->success('Pesanan berhasil dibayar', $order);
         } catch (OrderNotFoundException $e) {
@@ -77,5 +99,15 @@ class OrderController extends Controller
         } catch (Throwable $e) {
             return $this->serverError($e, ['action' => 'pay', 'order_id' => $id]);
         }
+    }
+
+    private function authenticatedUserId(Request $request): ?int
+    {
+        $userId = $request->header('X-User-Id');
+        if (!is_string($userId) || !ctype_digit($userId) || (int) $userId < 1) {
+            return null;
+        }
+
+        return (int) $userId;
     }
 }

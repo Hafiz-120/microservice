@@ -38,7 +38,11 @@ function makeRequest({ method = 'GET', path = '/', id = 1, role = 'customer' } =
     path,
     ip: `test-${id}`,
     body: {},
-    headers: { 'x-user-id': '999', 'x-user-role': 'admin' },
+    headers: {
+      authorization: `Bearer ${token}`,
+      'x-user-id': '999',
+      'x-user-role': 'admin',
+    },
     get(name) {
       return name.toLowerCase() === 'authorization' ? `Bearer ${token}` : undefined
     },
@@ -49,6 +53,21 @@ test('rejects requests without a bearer token', () => {
   const response = makeResponse()
   authenticate({ get: () => undefined }, response, () => assert.fail('unexpected next'))
   assert.equal(response.statusCode, 401)
+})
+
+test('allows public product reviews without trusting caller-supplied identity headers', () => {
+  const request = makeRequest({ path: '/reviews/product/7' })
+  const response = makeResponse()
+  let continued = false
+
+  authorizeGatewayRequest(request, response, () => {
+    continued = true
+  })
+
+  assert.equal(continued, true)
+  assert.equal(request.headers['x-user-id'], undefined)
+  assert.equal(request.headers['x-user-role'], undefined)
+  assert.equal(request.headers.authorization, undefined)
 })
 
 test('issues a verifiable JWT for a valid demo account', async () => {
@@ -95,6 +114,7 @@ test('allows an admin product mutation and leaves ownership validation to servic
   assert.equal(cartRequest.body.user_id, 1)
   assert.equal(cartRequest.headers['x-user-id'], '2')
   assert.equal(cartRequest.headers['x-user-role'], 'customer')
+  assert.equal(cartRequest.headers.authorization, undefined)
 })
 
 test('denies unknown routes and limits login attempts per IP', () => {
@@ -105,7 +125,7 @@ test('denies unknown routes and limits login attempts per IP', () => {
   assert.equal(unknownRequest.headers['x-user-id'], undefined)
 
   let limitedStatus = 0
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 11; attempt += 1) {
     const attemptResponse = makeResponse()
     loginRateLimit({ ip: 'rate-limit-test' }, attemptResponse, () => {})
     limitedStatus = attemptResponse.statusCode

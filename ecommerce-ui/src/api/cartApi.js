@@ -12,14 +12,10 @@ export const getCart = (userId) =>
 
  
 
-export const addToCart = (userId, productId, quantity) =>
-
+export const addToCart = (productId, quantity) =>
   request(BASE_URL, '/carts', {
-
     method: 'POST',
-
-    body: { user_id: userId, product_id: productId, quantity },
-
+    body: { product_id: productId, quantity },
   }).then((res) => res.data)
 
  
