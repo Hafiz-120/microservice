@@ -57,7 +57,7 @@ class OrderApiTest extends TestCase
             return Http::response(['message' => 'Unexpected request'], 500);
         });
 
-        $created = $this->postJson('/api/orders', ['user_id' => 1])
+        $created = $this->withHeader('X-User-Id', '1')->postJson('/api/orders', ['user_id' => 1])
             ->assertCreated()
             ->assertJsonPath('data.user_id', 1)
             ->assertJsonPath('data.total_amount', 300000)
@@ -70,29 +70,31 @@ class OrderApiTest extends TestCase
 
         $orderId = $created->json('data.id');
 
-        $this->getJson("/api/orders/{$orderId}")
+        $this->withHeader('X-User-Id', '1')->getJson("/api/orders/{$orderId}")
             ->assertOk()
             ->assertJsonPath('data.id', $orderId);
 
-        $this->getJson('/api/orders/user/1')
+        $this->withHeader('X-User-Id', '1')->getJson('/api/orders/user/1')
             ->assertOk()
             ->assertJsonCount(1, 'data');
 
-        $this->patchJson("/api/orders/{$orderId}/pay")
+        $this->withHeader('X-User-Id', '1')->patchJson("/api/orders/{$orderId}/pay")
             ->assertOk()
             ->assertJsonPath('data.status', 'PAID');
 
         Http::assertSent(fn (Request $request) => $request->method() === 'GET'
-            && $request->url() === 'http://cart-service:3001/carts/1');
+            && $request->url() === 'http://cart-service:3001/carts/1'
+            && $request->hasHeader('X-User-Id', '1'));
         Http::assertSent(fn (Request $request) => $request->method() === 'GET'
             && $request->url() === 'http://product-service:3000/products/7');
         Http::assertSent(fn (Request $request) => $request->method() === 'DELETE'
-            && $request->url() === 'http://cart-service:3001/carts/1');
+            && $request->url() === 'http://cart-service:3001/carts/1'
+            && $request->hasHeader('X-User-Id', '1'));
     }
 
     public function test_missing_order_returns_json_not_found_response(): void
     {
-        $this->getJson('/api/orders/999999')
+        $this->withHeader('X-User-Id', '1')->getJson('/api/orders/999999')
             ->assertNotFound()
             ->assertJsonPath('message', 'Pesanan dengan id 999999 tidak ditemukan');
     }
@@ -106,7 +108,7 @@ class OrderApiTest extends TestCase
             ]),
         ]);
 
-        $this->postJson('/api/orders', ['user_id' => 1])
+        $this->withHeader('X-User-Id', '1')->postJson('/api/orders', ['user_id' => 1])
             ->assertStatus(409)
             ->assertJsonPath('message', 'Keranjang user 1 kosong');
 
@@ -134,7 +136,7 @@ class OrderApiTest extends TestCase
             return Http::response([], 500);
         });
 
-        $this->postJson('/api/orders', ['user_id' => 1])
+        $this->withHeader('X-User-Id', '1')->postJson('/api/orders', ['user_id' => 1])
             ->assertNotFound()
             ->assertJsonPath(
                 'message',
@@ -151,7 +153,7 @@ class OrderApiTest extends TestCase
             'http://cart-service:3001/carts/1' => Http::response(['message' => 'Unavailable'], 503),
         ]);
 
-        $this->postJson('/api/orders', ['user_id' => 1])
+        $this->withHeader('X-User-Id', '1')->postJson('/api/orders', ['user_id' => 1])
             ->assertStatus(503)
             ->assertJsonPath(
                 'message',
@@ -159,5 +161,14 @@ class OrderApiTest extends TestCase
             );
 
         $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_order_routes_require_identity_and_restrict_user_order_lists(): void
+    {
+        $this->getJson('/api/orders/user/1')->assertUnauthorized();
+
+        $this->withHeader('X-User-Id', '2')
+            ->getJson('/api/orders/user/1')
+            ->assertForbidden();
     }
 }

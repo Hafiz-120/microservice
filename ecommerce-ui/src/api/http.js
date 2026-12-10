@@ -25,6 +25,7 @@ export async function request(baseUrl, path, { method = 'GET', body } = {}) {
   const controller = new AbortController()
 
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const token = localStorage.getItem('auth_token')
 
  
 
@@ -35,11 +36,9 @@ export async function request(baseUrl, path, { method = 'GET', body } = {}) {
       method,
 
       headers: {
-
         Accept: 'application/json',
-
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-
       },
 
       body: body ? JSON.stringify(body) : undefined,

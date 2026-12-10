@@ -68,7 +68,7 @@ class ProductServiceTest extends TestCase
             'http://product-service:3000/products/404' => Http::response([], 404),
         ]);
 
-        $this->postJson('/carts', [
+        $this->withHeader('X-User-Id', '1')->postJson('/carts', [
             'user_id' => 1,
             'product_id' => 404,
             'quantity' => 1,
@@ -86,7 +86,7 @@ class ProductServiceTest extends TestCase
             'http://product-service:3000/products/7' => Http::response([], 503),
         ]);
 
-        $this->postJson('/carts', [
+        $this->withHeader('X-User-Id', '1')->postJson('/carts', [
             'user_id' => 1,
             'product_id' => 7,
             'quantity' => 1,

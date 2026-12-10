@@ -97,9 +97,9 @@ class OrderService
         return $order->load('items');
     }
  
-    public function find(int $id): Order
+    public function find(int $id, int $userId): Order
     {
-        $order = Order::with('items')->find($id);
+        $order = Order::with('items')->where('user_id', $userId)->find($id);
  
         if ($order === null) {
             throw new OrderNotFoundException("Pesanan dengan id {$id} tidak ditemukan");
@@ -118,11 +118,11 @@ class OrderService
             ->get();
     }
  
-    public function pay(int $id): Order
+    public function pay(int $id, int $userId): Order
     {
-        return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id, $userId) {
             // lockForUpdate: dua request bayar bersamaan tidak lolos keduanya
-            $order = Order::with('items')->lockForUpdate()->find($id);
+            $order = Order::with('items')->where('user_id', $userId)->lockForUpdate()->find($id);
  
             if ($order === null) {
                 throw new OrderNotFoundException("Pesanan dengan id {$id} tidak ditemukan");

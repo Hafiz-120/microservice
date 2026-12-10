@@ -50,14 +50,14 @@ def create_review(data):
         raise DuplicateReviewError(data["user_id"], data["product_id"])
 
 
-def update_review(review_id, data):
+def update_review(review_id, data, user_id):
     fields = {**data, "updated_at": datetime.now(timezone.utc)}
-    review = review_model.update(_parse_id(review_id), fields)
+    review = review_model.update(_parse_id(review_id), user_id, fields)
     if review is None:
         raise ReviewNotFoundError(review_id)
     return review
 
 
-def delete_review(review_id):
-    if not review_model.delete(_parse_id(review_id)):
+def delete_review(review_id, user_id):
+    if not review_model.delete(_parse_id(review_id), user_id):
         raise ReviewNotFoundError(review_id)

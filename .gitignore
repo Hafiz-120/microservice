@@ -1,0 +1,7 @@
+**/node_modules/
+**/vendor/
+**/__pycache__/
+**/.venv/
+**/dist/
+**/.env
+!**/.env.example

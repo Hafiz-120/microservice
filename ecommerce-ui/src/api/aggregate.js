@@ -2,12 +2,16 @@ import { request } from './http'
 import { getCart } from './cartApi'
 import { getProduct } from './productApi'
 import { getProductReviews } from './reviewApi'
+import { API_URL } from './config'
 
 // Daftar produk beserta ringkasan rating.
 // Penggabungan sekarang dilakukan gateway: browser cukup memanggil /catalog satu kali.
 export async function getProductsWithRating() {
-  const response = await request(import.meta.env.VITE_PRODUCT_URL, '/catalog')
-  return response.data
+  const response = await request(API_URL, '/catalog')
+  return {
+    products: response.data,
+    meta: response.meta ?? { stale: false, degraded: [] },
+  }
 }
 
 // Detail produk beserta review. Produk wajib tersedia, review boleh gagal.

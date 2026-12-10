@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProductDetail } from '../api/aggregate'
 import { addToCart } from '../api/cartApi'
+import { useAuth } from '../auth/useAuth'
 import AsyncView from '../components/AsyncView'
 import ReviewForm from '../components/ReviewForm'
 import StarRating from '../components/StarRating'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage() {
+  const { user } = useAuth()
+  const userId = user?.id
   const { id } = useParams()
   const { loading, data, error, reload } = useAsync(
     () => getProductDetail(id),
@@ -19,6 +22,10 @@ export default function ProductDetailPage({ userId }) {
   const [addingToCart, setAddingToCart] = useState(false)
 
   async function handleAddToCart() {
+    if (!user) {
+      setCartMessage({ type: 'error', text: 'Masuk terlebih dahulu untuk menambahkan produk ke keranjang.' })
+      return
+    }
     const amount = Number(quantity)
     if (!Number.isInteger(amount) || amount < 1) {
       setCartMessage({ type: 'error', text: 'Masukkan jumlah minimal 1.' })
@@ -87,13 +94,17 @@ export default function ProductDetailPage({ userId }) {
                       setCartMessage(null)
                     }}
                   />
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    disabled={data.product.stock < 1 || addingToCart}
-                  >
-                    {addingToCart ? 'Menambahkan...' : 'Tambahkan ke keranjang'}
-                  </button>
+                  {user
+                    ? (
+                      <button
+                        type="button"
+                        onClick={handleAddToCart}
+                        disabled={data.product.stock < 1 || addingToCart}
+                      >
+                        {addingToCart ? 'Menambahkan...' : 'Tambahkan ke keranjang'}
+                      </button>
+                    )
+                    : <Link className="button-link" to="/login">Masuk untuk membeli</Link>}
                 </div>
 
                 {cartMessage && (
@@ -128,7 +139,9 @@ export default function ProductDetailPage({ userId }) {
                 </p>
               )}
 
-              <ReviewForm productId={Number(id)} userId={userId} onCreated={reload} />
+              {user
+                ? <ReviewForm productId={Number(id)} userId={userId} onCreated={reload} />
+                : <p><Link to="/login">Masuk</Link> untuk menulis ulasan.</p>}
             </section>
           </>
         )}

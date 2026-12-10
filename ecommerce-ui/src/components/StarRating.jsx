@@ -1,5 +1,9 @@
 export default function StarRating({ average, total, compact = false }) {
 
+  if (average === null || average === undefined) {
+    return <span className="muted">Rating tidak tersedia</span>
+  }
+
   if (!total) return <span className="muted">Belum ada ulasan</span>
 
  

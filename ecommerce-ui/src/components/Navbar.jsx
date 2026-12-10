@@ -1,8 +1,9 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
 
-const USERS = [1, 2, 3, 4, 5]
+export default function Navbar() {
+  const { user, signOut } = useAuth()
 
-export default function Navbar({ userId, onUserChange }) {
   return (
     <header className="navbar">
       <div className="nav-main">
@@ -13,22 +14,19 @@ export default function Navbar({ userId, onUserChange }) {
         <nav className="nav-links" aria-label="Navigasi utama">
           <NavLink to="/" end>Produk</NavLink>
           <NavLink to="/cart">Keranjang</NavLink>
+          {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
         </nav>
       </div>
 
       <div className="nav-tools">
-        <label className="user">
-          <span>Belanja sebagai</span>
-          <select
-            aria-label="Pilih pengguna"
-            value={userId}
-            onChange={(event) => onUserChange(Number(event.target.value))}
-          >
-            {USERS.map((id) => (
-              <option key={id} value={id}>User {id}</option>
-            ))}
-          </select>
-        </label>
+        {user
+          ? (
+            <div className="user">
+              <span>{user.name} {user.role === 'admin' && '(Admin)'}</span>
+              <button className="button-secondary" type="button" onClick={signOut}>Keluar</button>
+            </div>
+          )
+          : <Link to="/login">Masuk</Link>}
       </div>
     </header>
   )

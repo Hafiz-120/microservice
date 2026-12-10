@@ -5,13 +5,15 @@
 FROM node:22-alpine
 WORKDIR /app
 
+ARG VITE_PRODUCT_URL=http://localhost:8080
+ENV VITE_PRODUCT_URL=$VITE_PRODUCT_URL
+
 # package*.json dulu supaya layer npm ci bisa di-cache dan tidak diulang setiap kode berubah.
 COPY package*.json ./
 RUN npm ci
 
-# Hanya file yang dibutuhkan build yang disalin. .env ikut karena VITE_* ditanam saat build.
-# node_modules dan dist sengaja tidak ikut; kalau ada config root baru, tambahkan COPY di sini.
-COPY index.html vite.config.js .env ./
+# Hanya file yang dibutuhkan build yang disalin. VITE_* diberikan lewat build arguments.
+COPY index.html vite.config.js ./
 COPY public ./public
 COPY src ./src
 

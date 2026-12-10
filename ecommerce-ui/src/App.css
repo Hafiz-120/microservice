@@ -99,6 +99,7 @@
 
 .user select,
 .form select,
+.form input,
 .form textarea,
 .actions input {
   border: 1px solid #e4e5df;
@@ -618,6 +619,7 @@ button:disabled {
 }
 
 .form select,
+.form input,
 .form textarea {
   width: 100%;
   padding: 11px 12px;
@@ -627,6 +629,23 @@ button:disabled {
 
 .form textarea {
   resize: vertical;
+}
+
+.login-page {
+  display: grid;
+  min-height: 55vh;
+  place-items: center;
+}
+
+.login-form {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding: 30px;
+}
+
+.login-form h1,
+.login-form p {
+  margin: 0;
 }
 
 .form button {
@@ -779,6 +798,13 @@ td button {
   color: #377044;
 }
 
+.alert-info {
+  margin: 0 0 18px;
+  border: 1px solid #d2e7ea;
+  background: #edf8f9;
+  color: #356271;
+}
+
 .async-loading {
   display: flex;
   align-items: center;
@@ -801,6 +827,235 @@ td button {
   to { transform: rotate(360deg); }
 }
 
+.exercise-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fbfcfd;
+  color: #26374a;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.exercise-content {
+  width: 100%;
+  flex: 1;
+  padding: 44px 58px 0;
+}
+
+.exercise-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.exercise-label {
+  color: #238b92;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.30em;
+}
+
+.exercise-meeting {
+  min-width: 122px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #dff5f5;
+  color: #16805e;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 750;
+  text-align: center;
+}
+
+.exercise-content h1 {
+  margin: 0 0 44px;
+  color: #26374a;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(28px, 2.65vw, 38px);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.exercise-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 27px;
+  margin-bottom: 34px;
+}
+
+.exercise-card {
+  min-height: 250px;
+  padding: 28px 31px;
+  border: 1px solid #dfe7ea;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(35 55 73 / 2%);
+}
+
+.exercise-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 32px;
+}
+
+.exercise-number {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  place-items: center;
+  border-radius: 15px;
+  background: #2d7d82;
+  color: #fff;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.exercise-card-heading h2 {
+  margin: 0;
+  color: #26374a;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.exercise-card p {
+  max-width: 330px;
+  margin: 0;
+  color: #606e7f;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.42;
+}
+
+.exercise-card-3 .exercise-number {
+  background: #ea771f;
+}
+
+.exercise-notice {
+  min-height: 98px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 42px;
+  padding: 18px 32px;
+  border: 1px solid #d5edf1;
+  border-radius: 10px;
+  background: #eaf7f8;
+}
+
+.exercise-notice p {
+  margin: 0;
+  color: #31566c;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.48;
+}
+
+.exercise-evidence {
+  display: flex;
+  align-items: center;
+  gap: 35px;
+  margin-bottom: 28px;
+}
+
+.exercise-evidence strong {
+  flex: 0 0 auto;
+  color: #26374a;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+}
+
+.exercise-tags {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.exercise-tag {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 7px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.exercise-tag-blue {
+  border-color: #d9eff6;
+  background: #eefafd;
+  color: #26809b;
+}
+
+.exercise-tag-green {
+  border-color: #caefdf;
+  background: #f0fcf6;
+  color: #16845d;
+}
+
+.exercise-tag-teal {
+  border-color: #b9ebe7;
+  background: #dffaf8;
+  color: #12846f;
+}
+
+.exercise-tag-orange {
+  border-color: #f4d4c1;
+  background: #fdf2eb;
+  color: #d84e18;
+}
+
+.exercise-citation {
+  margin: 0;
+  color: #607085;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+}
+
+.exercise-footer {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 58px;
+  border-top: 1px solid #e5e9ec;
+  color: #96a2b1;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.exercise-footer b {
+  padding: 0 12px;
+  color: #b0b9c4;
+  font-size: 11px;
+}
+
+.exercise-footer em,
+.exercise-footer i {
+  color: #a2aeb9;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.exercise-footer i {
+  margin-left: 34px;
+  font-style: normal;
+}
+
 @media (max-width: 900px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -812,6 +1067,36 @@ td button {
 
   .detail-art {
     min-height: 350px;
+  }
+
+  .exercise-content {
+    padding-right: 36px;
+    padding-left: 36px;
+  }
+
+  .exercise-cards {
+    gap: 16px;
+  }
+
+  .exercise-card {
+    padding: 24px;
+  }
+
+  .exercise-card-heading {
+    gap: 12px;
+  }
+
+  .exercise-card-heading h2 {
+    font-size: 21px;
+  }
+
+  .exercise-card p {
+    font-size: 16px;
+  }
+
+  .exercise-footer {
+    margin-right: 36px;
+    margin-left: 36px;
   }
 }
 
@@ -924,6 +1209,53 @@ td button {
   .cart-summary {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .exercise-content {
+    padding: 28px 20px 34px;
+  }
+
+  .exercise-topbar {
+    margin-bottom: 20px;
+  }
+
+  .exercise-content h1 {
+    margin-bottom: 28px;
+  }
+
+  .exercise-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .exercise-card {
+    min-height: 0;
+  }
+
+  .exercise-card-heading {
+    margin-bottom: 20px;
+  }
+
+  .exercise-notice {
+    margin-bottom: 28px;
+  }
+
+  .exercise-evidence {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .exercise-tags {
+    gap: 8px;
+  }
+
+  .exercise-footer {
+    min-height: 58px;
+    margin: 0 20px;
+  }
+
+  .exercise-footer span:first-child {
+    max-width: 220px;
   }
 }
 

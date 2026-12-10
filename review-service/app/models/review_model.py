@@ -41,9 +41,9 @@ def insert(document):
 
 
 # Ubah sebagian field. Balikin dokumen terbaru, atau None kalau id tidak ditemukan.
-def update(object_id, fields):
+def update(object_id, user_id, fields):
     doc = get_collection().find_one_and_update(
-        {"_id": object_id},
+        {"_id": object_id, "user_id": user_id},
         {"$set": fields},
         return_document=ReturnDocument.AFTER,
     )
@@ -51,8 +51,8 @@ def update(object_id, fields):
 
 
 # Hapus satu review. Balikin True kalau ada yang terhapus.
-def delete(object_id):
-    return get_collection().delete_one({"_id": object_id}).deleted_count > 0
+def delete(object_id, user_id):
+    return get_collection().delete_one({"_id": object_id, "user_id": user_id}).deleted_count > 0
 
 
 # Rata-rata rating dan jumlah review satu produk, dihitung langsung oleh MongoDB

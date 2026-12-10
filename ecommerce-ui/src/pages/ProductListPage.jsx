@@ -16,7 +16,8 @@ function SearchIcon() {
 export default function ProductListPage() {
   const { loading, data, error, reload } = useAsync(getProductsWithRating)
   const [query, setQuery] = useState('')
-  const filteredProducts = (data ?? []).filter((product) =>
+  const products = data?.products ?? []
+  const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(query.trim().toLowerCase()),
   )
 
@@ -51,6 +52,12 @@ export default function ProductListPage() {
       </div>
 
       <AsyncView loading={loading} error={error} onRetry={reload}>
+        {data?.meta?.stale && (
+          <p className="alert alert-info">
+            Daftar produk ditampilkan dari data terakhir yang tersimpan.
+            Stok dan harga mungkin belum yang terbaru.
+          </p>
+        )}
         {filteredProducts.length > 0 ? (
           <div className="grid">
             {filteredProducts.map((product) => (
@@ -59,7 +66,7 @@ export default function ProductListPage() {
           </div>
         ) : (
           <p className="empty-state">
-            {data?.length
+            {products.length
               ? 'Produk yang kamu cari belum ditemukan.'
               : 'Belum ada produk untuk ditampilkan.'}
           </p>

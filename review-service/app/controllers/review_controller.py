@@ -39,8 +39,14 @@ def show(review_id):
 # POST /reviews
 def store():
     try:
-        # silent=True: kalau body bukan JSON yang sah, hasilnya None dan ditolak oleh validasi.
-        data = validate_create_review(request.get_json(silent=True))
+        user_id = _authenticated_user_id()
+        if user_id is None:
+            return jsonify({"message": "Autentikasi wajib diisi"}), 401
+        # Identitas harus berasal dari gateway, bukan dari JSON client.
+        payload = request.get_json(silent=True)
+        if isinstance(payload, dict):
+            payload["user_id"] = user_id
+        data = validate_create_review(payload)
         review = review_service.create_review(data)
         return jsonify({"message": "Review berhasil dibuat", "data": review}), 201
     except ValidationError as error:
@@ -61,8 +67,11 @@ def store():
 # PUT /reviews/<review_id>
 def update(review_id):
     try:
+        user_id = _authenticated_user_id()
+        if user_id is None:
+            return jsonify({"message": "Autentikasi wajib diisi"}), 401
         data = validate_update_review(request.get_json(silent=True))
-        review = review_service.update_review(review_id, data)
+        review = review_service.update_review(review_id, data, user_id)
         return jsonify({"message": "Review berhasil diperbarui", "data": review})
     except ValidationError as error:
         return _validation_response(error)
@@ -75,12 +84,22 @@ def update(review_id):
 # DELETE /reviews/<review_id>
 def destroy(review_id):
     try:
-        review_service.delete_review(review_id)
+        user_id = _authenticated_user_id()
+        if user_id is None:
+            return jsonify({"message": "Autentikasi wajib diisi"}), 401
+        review_service.delete_review(review_id, user_id)
         return jsonify({"message": "Review berhasil dihapus"})
     except ReviewNotFoundError as error:
         return jsonify({"message": str(error)}), 404
     except Exception as error:
         return _error_response(error, "menghapus review")
+
+
+def _authenticated_user_id():
+    value = request.headers.get("X-User-Id", "")
+    if not value.isdigit() or int(value) < 1:
+        return None
+    return int(value)
 
 
 # 422: data dari client tidak valid, sertakan detail kesalahan per field.

@@ -10,6 +10,7 @@ use App\Http\Requests\AddCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -22,8 +23,16 @@ class CartController extends Controller
     }
 
     // GET /carts/{userId}
-    public function show(int $userId): JsonResponse
+    public function show(Request $request, int $userId): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return response()->json(['message' => 'Autentikasi wajib diisi'], 401);
+        }
+        if ($authenticatedUserId !== $userId) {
+            return response()->json(['message' => 'Akses ditolak: keranjang ini bukan milik Anda'], 403);
+        }
+
         try {
             return response()->json([
                 'message' => 'Berhasil mengambil keranjang',
@@ -40,9 +49,16 @@ class CartController extends Controller
     {
         try {
             $data = $request->validated();
+            $authenticatedUserId = $this->authenticatedUserId($request);
+            if ($authenticatedUserId === null) {
+                return response()->json(['message' => 'Autentikasi wajib diisi'], 401);
+            }
+            if ((int) $data['user_id'] !== $authenticatedUserId) {
+                return response()->json(['message' => 'Akses ditolak: keranjang ini bukan milik Anda'], 403);
+            }
 
             $item = $this->cartService->addItem(
-                $data['user_id'],
+                $authenticatedUserId,
                 $data['product_id'],
                 $data['quantity'] ?? 1
             );
@@ -73,10 +89,16 @@ class CartController extends Controller
     // PUT /carts/items/{id}
     public function update(UpdateCartItemRequest $request, int $id): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return response()->json(['message' => 'Autentikasi wajib diisi'], 401);
+        }
+
         try {
             $item = $this->cartService->updateQuantity(
                 $id,
-                $request->validated()['quantity']
+                $request->validated()['quantity'],
+                $authenticatedUserId
             );
 
             return response()->json([
@@ -107,10 +129,15 @@ class CartController extends Controller
     }
 
     // DELETE /carts/items/{id}
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return response()->json(['message' => 'Autentikasi wajib diisi'], 401);
+        }
+
         try {
-            $this->cartService->removeItem($id);
+            $this->cartService->removeItem($id, $authenticatedUserId);
 
             return response()->json([
                 'message' => 'Item berhasil dihapus dari keranjang'
@@ -125,8 +152,16 @@ class CartController extends Controller
     }
 
     // DELETE /carts/{userId}
-    public function clear(int $userId): JsonResponse
+    public function clear(Request $request, int $userId): JsonResponse
     {
+        $authenticatedUserId = $this->authenticatedUserId($request);
+        if ($authenticatedUserId === null) {
+            return response()->json(['message' => 'Autentikasi wajib diisi'], 401);
+        }
+        if ($authenticatedUserId !== $userId) {
+            return response()->json(['message' => 'Akses ditolak: keranjang ini bukan milik Anda'], 403);
+        }
+
         try {
             return response()->json([
                 'message' => 'Keranjang berhasil dikosongkan',
@@ -161,5 +196,15 @@ class CartController extends Controller
         }
 
         return response()->json($body, 500);
+    }
+
+    private function authenticatedUserId(Request $request): ?int
+    {
+        $value = $request->header('X-User-Id');
+        if (! is_string($value) || ! ctype_digit($value) || (int) $value < 1) {
+            return null;
+        }
+
+        return (int) $value;
     }
 }

@@ -1,20 +1,17 @@
 import { request } from './http'
-
- 
-
-const BASE_URL = import.meta.env.VITE_REVIEW_URL
+import { API_URL } from './config'
 
  
 
 export const getProductReviews = (productId) =>
 
-  request(BASE_URL, `/reviews/product/${productId}`).then((res) => res.data)
+  request(API_URL, `/reviews/product/${productId}`).then((res) => res.data)
 
  
 
 export const createReview = ({ productId, userId, rating, comment }) =>
 
-  request(BASE_URL, '/reviews', {
+  request(API_URL, '/reviews', {
 
     method: 'POST',
 

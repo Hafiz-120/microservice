@@ -1,20 +1,17 @@
 import { request } from './http'
-
- 
-
-const BASE_URL = import.meta.env.VITE_CART_URL
+import { API_URL } from './config'
 
  
 
 export const getCart = (userId) =>
 
-  request(BASE_URL, `/carts/${userId}`).then((res) => res.data)
+  request(API_URL, `/carts/${userId}`).then((res) => res.data)
 
  
 
 export const addToCart = (userId, productId, quantity) =>
 
-  request(BASE_URL, '/carts', {
+  request(API_URL, '/carts', {
 
     method: 'POST',
 
@@ -26,7 +23,7 @@ export const addToCart = (userId, productId, quantity) =>
 
 export const updateCartItem = (itemId, quantity) =>
 
-  request(BASE_URL, `/carts/items/${itemId}`, {
+  request(API_URL, `/carts/items/${itemId}`, {
 
     method: 'PUT',
 
@@ -38,10 +35,10 @@ export const updateCartItem = (itemId, quantity) =>
 
 export const removeCartItem = (itemId) =>
 
-  request(BASE_URL, `/carts/items/${itemId}`, { method: 'DELETE' })
+  request(API_URL, `/carts/items/${itemId}`, { method: 'DELETE' })
 
  
 
 export const clearCart = (userId) =>
 
-  request(BASE_URL, `/carts/${userId}`, { method: 'DELETE' })
+  request(API_URL, `/carts/${userId}`, { method: 'DELETE' })
