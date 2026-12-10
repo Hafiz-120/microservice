@@ -15,7 +15,7 @@ class AddCartItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|integer|min:1',
+            'user_id' => 'sometimes|integer|min:1',
             'product_id' => 'required|integer|min:1',
             'quantity' => 'sometimes|integer|min:1',
         ];
