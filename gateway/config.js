@@ -7,6 +7,7 @@ function number(name, fallback) {
 
 export const config = {
   port: number('PORT', 8080),
+  logLevel: process.env.LOG_LEVEL ?? 'info',
   services: {
     product: { name: 'product-service', url: process.env.PRODUCT_URL ?? 'http://localhost:3000' },
     cart: { name: 'cart-service', url: process.env.CART_URL ?? 'http://localhost:3001' },

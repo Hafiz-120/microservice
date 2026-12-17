@@ -8,6 +8,8 @@ const publicRoutes = [
 
 const adminRoutes = [
   ['GET', /^\/health\/circuits$/],
+  ['GET', /^\/health\/stats$/],
+  ['GET', /^\/metrics$/],
   ['POST', /^\/products$/],
   ['PUT', /^\/products\/\d+$/],
   ['DELETE', /^\/products\/\d+$/],

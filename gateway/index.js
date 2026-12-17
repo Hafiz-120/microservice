@@ -5,7 +5,11 @@ import { authenticate, currentUser, login, loginRateLimit } from './auth.js'
 import { authorizeGatewayRequest } from './access.js'
 import { catalog } from './catalog.js'
 import { config } from './config.js'
+import { requestContext } from './context.js'
+import { accessLog } from './accesslog.js'
 import { sendFailure } from './failures.js'
+import { log } from './logger.js'
+import { registry, stats } from './metrics.js'
 import { serviceProxy } from './proxy.js'
 import { upstreams } from './upstream.js'
 
@@ -14,7 +18,9 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express()
-app.use(cors())
+app.use(cors({ exposedHeaders: ['X-Request-Id'] }))
+app.use(requestContext)
+app.use(accessLog)
 
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'gateway' }))
 app.post('/auth/login', loginRateLimit, express.json(), login)
@@ -29,6 +35,14 @@ app.get('/health/circuits', (req, res) => {
   })
 })
 
+app.get('/metrics', (_req, res) => {
+  res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8').send(registry.render())
+})
+
+app.get('/health/stats', (_req, res) => {
+  res.json({ message: 'Berhasil', data: stats() })
+})
+
 app.use(catalog)
 
 function forwardIdentity(proxyReq, req) {
@@ -39,6 +53,7 @@ function forwardIdentity(proxyReq, req) {
     proxyReq.setHeader('X-User-Id', String(req.auth.id))
     proxyReq.setHeader('X-User-Role', req.auth.role)
   }
+  proxyReq.setHeader('X-Request-Id', req.id)
   fixRequestBody(proxyReq, req)
 }
 
@@ -58,19 +73,19 @@ for (const [path, service] of routes) {
   }))
 }
 
-app.use((error, _req, res, _next) => {
+app.use((error, req, res, _next) => {
   if (error.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Body request harus berupa JSON yang valid' })
   }
   if (sendFailure(res, error)) return
-  console.error(error)
+  log.error('kesalahan tak terduga di gateway', { error, stack: error.stack })
   return res.status(500).json({ message: 'Terjadi kesalahan di gateway' })
 })
 
 app.listen(config.port, (error) => {
   if (error) {
-    console.error(`Gateway gagal berjalan: ${error.message}`)
+    log.error('Gateway gagal berjalan', { error })
     process.exit(1)
   }
-  console.log(`Gateway di http://localhost:${config.port}`)
+  log.info(`Gateway di http://localhost:${config.port}`, { port: config.port, logLevel: config.logLevel })
 })

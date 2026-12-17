@@ -18,6 +18,7 @@ export async function retry(
     random = Math.random,
     wait = sleep,
     now = Date.now,
+    onRetry = () => {},
   },
 ) {
   const deadline = now() + budgetMs
@@ -31,6 +32,7 @@ export async function retry(
         delay = Math.max(delay, error.retryAfterMs)
       }
       if (delay >= deadline - now()) throw error
+      onRetry({ attempt: attempt + 1, delayMs: delay, error })
       await wait(delay)
     }
   }
@@ -42,6 +44,7 @@ export function createBreaker({
   resetMs = 10_000,
   isFailure = () => true,
   now = Date.now,
+  onStateChange = () => {},
 }) {
   let state = 'closed'
   let failures = 0
@@ -50,16 +53,23 @@ export function createBreaker({
 
   const retryAfterMs = () => Math.max(0, openedAt + resetMs - now())
 
+  function setState(next) {
+    if (next === state) return
+    const from = state
+    state = next
+    onStateChange({ name, from, to: next })
+  }
+
   function open() {
-    state = 'open'
     openedAt = now()
     probing = false
+    setState('open')
   }
 
   function tryAcquire() {
     if (state === 'open') {
       if (retryAfterMs() > 0) return false
-      state = 'half-open'
+      setState('half-open')
       probing = false
     }
     if (state === 'half-open') {
@@ -73,7 +83,7 @@ export function createBreaker({
     if (state === 'open') return
     failures = 0
     probing = false
-    state = 'closed'
+    setState('closed')
   }
 
   function recordFailure() {

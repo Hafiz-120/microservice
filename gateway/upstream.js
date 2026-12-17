@@ -1,5 +1,9 @@
 import { config } from './config.js'
+import { propagationHeaders } from './context.js'
 import { UpstreamError } from './failures.js'
+import { CircuitOpenError } from './failures.js'
+import { log } from './logger.js'
+import { metrics, registry } from './metrics.js'
 import { createBreaker, retry } from './resilience.js'
 
 const RETRYABLE_STATUS = new Set([408, 429, 502, 503, 504])
@@ -21,7 +25,7 @@ function parseRetryAfter(value) {
 async function attempt(service, url, timeoutMs, headers) {
   try {
     const response = await fetch(url, {
-      headers: { Accept: 'application/json', ...headers },
+      headers: { Accept: 'application/json', ...propagationHeaders(), ...headers },
       signal: AbortSignal.timeout(timeoutMs),
     })
     if (!response.ok) {
@@ -51,13 +55,41 @@ export function createUpstream(key) {
     failureThreshold: config.breakerThreshold,
     resetMs: config.breakerResetMs,
     isFailure: isServiceFailure,
+    onStateChange: ({ name: breakerName, from, to }) => {
+      log[to === 'open' ? 'warn' : 'info']('circuit breaker berpindah keadaan', {
+        upstream: breakerName,
+        from,
+        to,
+      })
+      metrics.breakerTransitions.inc({ upstream: breakerName, to })
+    },
   })
+
+  async function measure(task) {
+    const started = performance.now()
+    let outcome = 'ok'
+    try {
+      return await task()
+    } catch (error) {
+      outcome = error instanceof CircuitOpenError
+        ? 'rejected'
+        : isServiceFailure(error)
+          ? 'error'
+          : 'ok'
+      throw error
+    } finally {
+      metrics.upstreamCalls.inc({ upstream: name, outcome })
+      if (outcome !== 'rejected') {
+        metrics.upstreamDuration.observe({ upstream: name }, (performance.now() - started) / 1000)
+      }
+    }
+  }
 
   function get(path, { headers, budgetMs = config.budgetMs } = {}) {
     return retry(
       ({ remainingMs }) => {
         const timeoutMs = Math.min(config.upstreamTimeoutMs, remainingMs)
-        return breaker.execute(() => attempt(name, url + path, timeoutMs, headers))
+        return measure(() => breaker.execute(() => attempt(name, url + path, timeoutMs, headers)))
       },
       {
         retries: config.retries,
@@ -65,6 +97,17 @@ export function createUpstream(key) {
         capMs: config.retryCapMs,
         budgetMs,
         shouldRetry: isRetryable,
+        onRetry: (event) => {
+          log.warn('mengulang panggilan ke service', {
+            upstream: name,
+            path,
+            attempt: event.attempt,
+            delayMs: event.delayMs,
+            status: event.error.status,
+            code: event.error.code,
+          })
+          metrics.retries.inc({ upstream: name })
+        },
       },
     )
   }
@@ -78,3 +121,11 @@ export const upstreams = {
   review: createUpstream('review'),
   order: createUpstream('order'),
 }
+
+const STATE_VALUE = { closed: 0, 'half-open': 1, open: 2 }
+registry.gauge('gateway_breaker_state', 'Keadaan circuit breaker: 0 closed, 1 half-open, 2 open.', () =>
+  Object.values(upstreams).map(({ name, breaker }) => ({
+    labels: { upstream: name },
+    value: STATE_VALUE[breaker.snapshot().state],
+  })),
+)

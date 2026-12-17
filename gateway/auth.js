@@ -2,6 +2,7 @@ import 'dotenv/config'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { findUser } from './users.js'
+import { log } from './logger.js'
 
 const ISSUER = 'toko-gateway'
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN ?? '15m'
@@ -44,6 +45,7 @@ export async function login(req, res) {
   const user = findUser(username)
   const passwordOk = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH)
   if (!user || !passwordOk) {
+    log.warn('login gagal', { requestId: req?.id, ip: req?.ip })
     return res.status(401).json({ message: 'Username atau password salah' })
   }
 
@@ -53,6 +55,7 @@ export async function login(req, res) {
     issuer: ISSUER,
     expiresIn: EXPIRES_IN,
   })
+  log.info('login berhasil', { requestId: req?.id, userId: user.id, ip: req?.ip })
 
   return res.json({
     message: 'Login berhasil',
