@@ -7,7 +7,7 @@ services:
       - .env
     environment:
       PORT: "8080"
-      PRODUCT_URL: http://host.docker.internal:3000
+      PRODUCT_URL: http://host.docker.internal:3100
       CART_URL: http://host.docker.internal:3001
       REVIEW_URL: http://host.docker.internal:3002
       ORDER_URL: http://host.docker.internal:3003

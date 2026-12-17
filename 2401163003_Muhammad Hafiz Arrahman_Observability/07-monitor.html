@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Monitor Observability</title>
+  <style>
+    body { font-family: Consolas, monospace; margin: 24px; background: white; color: #111; }
+    h1 { font-family: Arial, sans-serif; }
+    pre { background: #f4f4f4; border: 1px solid #ddd; padding: 16px; line-height: 1.45; }
+    .warning { color: #b45309; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Hasil npm run monitor -- --once</h1>
+  <pre>11:56:16 gateway: up | request 0 (0.0/detik) | 5xx 0.0% | p95 - ms | diproses 0 | jalan 32 d
+
+SERVICE             /HEALTH         BREAKER     GAGAL BERUTURUT
+product-service     up (3 ms)       closed      0
+cart-service        tidak menjawab  closed      0
+review-service      up (3 ms)       closed      0
+order-service       tidak menjawab  closed      0
+
+<span class="warning">PERINGATAN
+- cart-service tidak menjawab /health
+- order-service tidak menjawab /health</span></pre>
+</body>
+</html>
